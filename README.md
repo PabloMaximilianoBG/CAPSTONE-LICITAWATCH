@@ -27,13 +27,28 @@ CAPSTONE-LICITAWATCH/
 | **Administrador** | Gestiona usuarios y supervisa la plataforma. |
 
 Funciones principales:
-- Registro con **validación del RUT de la empresa en el SII** y verificación del correo electrónico.
-- Inicio de sesión con **JWT** y permisos por rol.
-- Publicación, búsqueda y postulación a licitaciones, con cupo mensual según el plan.
-- Pago del plan Premium con **Webpay Plus de Transbank** (ambiente de integración).
-- Notificaciones en la campana y por correo (por ejemplo, «Licitación de tu rubro» al publicarse una).
-- Chat privado entre licitador y Pyme tras la adjudicación.
-- **LicitAsist**: asistente con IA (Groq) para Pymes Premium.
+
+**Cuentas y seguridad**
+- Registro con **validación del RUT de la empresa en el SII**, verificación del correo electrónico y aceptación de Términos y Condiciones y Política de Privacidad (con versión registrada).
+- Inicio de sesión con **JWT** y permisos por rol; recuperación de contraseña por correo.
+- **Configuración de la cuenta**: cambio de contraseña, sesiones activas (cerrar una o todas las demás) y **autenticación de dos factores (2FA)** con códigos de recuperación.
+- Último acceso de cada usuario visible para el administrador.
+
+**Licitaciones**
+- Publicación con ayudas: vista previa, plantillas por rubro, presupuesto sugerido, indicador de calidad, cronograma, duración del proyecto y validaciones automáticas (cierre mínimo de 7 días).
+- Documentos adjuntos (hasta 5 por licitación) que la Pyme y el Licitador pueden **ver dentro de la plataforma o descargar**; el Licitador puede pedir documentos que la Pyme sube al postular.
+- Búsqueda, postulación con cupo mensual según el plan, licitaciones guardadas y postulaciones archivadas.
+- Vista panorámica del detalle para el Licitador y la Pyme, y paneles de control con indicadores para ambos roles.
+
+**Pagos y suscripción**
+- Pago del plan Premium con **Webpay Plus de Transbank** (ambiente de integración), con manejo de pagos rechazados, historial de pagos, comprobante en PDF y cancelación de la suscripción.
+- El administrador puede cambiar el precio de los planes y queda un historial de cambios.
+
+**Comunicación e IA**
+- Notificaciones en la campana y por correo con diseño propio (verificación, recuperación, «Licitación de tu rubro», pago confirmado, postulaciones).
+- Chat privado entre Licitador y Pyme tras la adjudicación.
+- **LicitAsist**: asistente con IA (Groq) para Pymes Premium que analiza sus postulaciones y las licitaciones abiertas y sugiere cómo postular mejor.
+- Modo oscuro en la interfaz.
 
 ---
 
@@ -109,7 +124,7 @@ Todos los comandos se ejecutan dentro de la carpeta **`LicitaWatch/`**.
 
 ### 2. Base de datos
 
-Crea las 5 bases y sus tablas con los scripts de `db/` (desde una terminal o desde el Query Tool de pgAdmin):
+**Primera vez:** crea las 5 bases y sus tablas con los scripts de `db/` (desde una terminal o desde el Query Tool de pgAdmin):
 
 ```bash
 psql -U postgres -f db/00_crear_bases.sql
@@ -120,7 +135,13 @@ psql -U postgres -d licitawatch_chat           -f db/04_chat.sql
 psql -U postgres -d licitawatch_notificaciones -f db/05_notificaciones.sql
 ```
 
-Al iniciar por primera vez, la aplicación carga los catálogos y crea la cuenta de administrador. Si las bases ya existían de antes, aplica las migraciones `db/migracion_*.sql` (detalle en `db/README.md`).
+Al iniciar por primera vez, la aplicación carga los catálogos y crea la cuenta de administrador.
+
+**Si las bases ya existían** (por ejemplo, después de un `git pull`), ponlas al día con todas las migraciones de una sola vez. Se puede ejecutar más de una vez sin duplicar ni perder datos (detalle en `db/README.md`):
+
+```bash
+psql -U postgres -f db/actualizar_bd_local.sql
+```
 
 > Si la contraseña de tu usuario `postgres` no es `postgres`, defínela en la variable de entorno **`DB_PASS`** antes de levantar el backend.
 
@@ -132,7 +153,17 @@ mvn -DskipTests install
 
 ### 4. Levantar el backend
 
-**Linux / macOS / Git Bash en Windows:**
+**Windows (doble clic):** `iniciar-windows.bat` levanta los 19 servicios del backend y el frontend; `detener-windows.bat` los detiene todos. Ambos están en la carpeta `LicitaWatch/`. También se pueden usar desde PowerShell:
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\iniciar-backend.ps1 -Frontend
+```
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\detener-backend.ps1
+```
+
+**Linux / macOS / Git Bash:**
 
 ```bash
 ./scripts/iniciar-backend.sh
@@ -171,8 +202,8 @@ Con `VITE_USE_MOCK=true` el frontend funciona **sin backend**, con datos simulad
 
 | Qué | Cómo |
 |---|---|
-| **Envío real de correos** (verificación, recuperación, avisos) | Copia `correo.env.example` como `correo.env`, completa la cuenta Gmail y su contraseña de aplicación, y vuelve a ejecutar `iniciar-backend.sh`. Sin este archivo los correos solo se registran en `logs/ms-notificaciones-bs.log`. `correo.env` está en `.gitignore`. |
-| **LicitAsist con IA** | Variable `GROQ_API_KEY`. Sin ella, el asistente responde con reglas locales. |
+| **Envío de correos** (verificación, recuperación, avisos) | Funciona sin configurar nada: sale desde la casilla oficial de LicitaWatch. Para usar otra cuenta Gmail, copia `correo.env.example` como `correo.env`, completa la cuenta y su contraseña de aplicación, y vuelve a levantar el backend. `correo.env` está en `.gitignore`. |
+| **LicitAsist con IA** | Funciona sin configurar nada (clave de Groq del proyecto incluida). Para usar otra clave, define la variable `GROQ_API_KEY`. Si Groq no responde, el asistente usa una búsqueda local. |
 | **Puerto del gateway** | Variable `GATEWAY_PORT` del script (por defecto 8090). Si la cambias, ajusta `VITE_API_URL` en `frontend/.env`. |
 
 ---
